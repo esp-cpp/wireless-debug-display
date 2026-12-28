@@ -48,9 +48,12 @@ jobs:
         esp_idf_version: ${{ env.IDF_VERSION }}
         target: ${{ matrix.build.target }}
         path: '.'
+        # the third line records the esptool version this build used, so that the
+        # programmer below is packaged with the same one
         command: |
           set -e
           ${{ matrix.build.command }}
+          python -m esptool version | tail -1 > build/esptool_version.txt
           idf.py size --format json2 --output-file build/idf_size.json
 
     - name: Upload Build Outputs
@@ -64,6 +67,7 @@ jobs:
           build/partition_table/partition-table.bin
           build/flasher_args.json
           build/flash_args
+          build/esptool_version.txt
 
     - name: Zip up build files for release using matrix build name + release tag name
       if: ${{ github.event.release && github.event.action == 'published' }}
@@ -112,7 +116,7 @@ jobs:
           - name: 'wrover-kit'
     runs-on: ${{ matrix.os }}
     steps:
-      - uses: esp-cpp/esp-packaged-programmer-action@v1.0.5
+      - uses: esp-cpp/esp-packaged-programmer-action@v1
         with:
           zipfile-name: '${{ matrix.build.name }}-build-artifacts'
           programmer-name: 'wireless-debug-display-${{ matrix.build.name }}_programmer'
